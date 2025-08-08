@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cálculo de Custo por Km</title>
+<style>
+  :root{
+    --bg:#0f172a;           /* slate-900 */
+    --card:#111827;         /* gray-900 */
+    --muted:#94a3b8;        /* slate-400 */
+    --text:#e5e7eb;         /* gray-200 */
+    --primary:#22c55e;      /* green-500 */
+    --primary-2:#16a34a;    /* green-600 */
+    --ring:#34d39955;
+    --chip:#1f2937;         /* gray-800 */
+    --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #0b1220, transparent),
+                radial-gradient(1000px 500px at 120% 10%, #062013, transparent),
+                var(--bg);
+    color:var(--text);
+  }
+  header{ padding: 36px 20px 10px; text-align:center; }
+  .title{ font-weight: 800; font-size: clamp(22px, 3vw, 34px); letter-spacing: .3px; }
+  .subtitle{ color:var(--muted); margin-top:6px; }
+  .wrap{ max-width: 1100px; margin: 22px auto 60px; padding: 0 16px; }
+  .grid{ display:grid; gap:16px; grid-template-columns: 1fr; }
+  @media (min-width: 960px){ .grid{ grid-template-columns: 1.1fr .9fr; } }
+
+  .card{
+    background: linear-gradient(180deg, #0d1324, #0a101d);
+    border: 1px solid #1f2937;
+    border-radius: 16px; padding: 18px;
+    box-shadow: 0 10px 30px #00000055 inset, 0 10px 30px #00000033;
+  }
+  .card h2{ margin:0 0 12px; font-size:18px; font-weight:700; }
+  .row{ display:grid; gap:10px; margin-bottom:10px; grid-template-columns: 1fr 1fr; }
+  .row.full{ grid-template-columns: 1fr; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  label{ font-size: 13px; color: var(--muted); }
+  .input{
+    display:flex; align-items:center; gap:8px;
+    background:#0b1220; border:1px solid #1f2937; border-radius:10px;
+    padding: 10px 12px; transition: box-shadow .15s ease, border-color .15s ease;
+  }
+  .input:focus-within{ box-shadow: 0 0 0 4px var(--ring); border-color:#1f2937; }
+  .input span.pre{ color:#9ca3af; font-size:14px; white-space:nowrap; }
+  .input input{
+    width:100%; background:transparent; border:0; outline:0; color:var(--text);
+    font-size:15px; -moz-appearance:textfield;
+  }
+  .input input::-webkit-outer-spin-button,
+  .input input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .hint{ font-size:12px; color:#64748b; margin-top:-4px; }
+
+  .toggle{ display:flex; align-items:center; gap:10px; margin: 6px 0 2px; }
+  .switch{
+    --w:42px; --h:26px;
+    width:var(--w); height:var(--h); border-radius:999px; background:#111827; border:1px solid #1f2937; position:relative; cursor:pointer;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:22px; height:22px; background:#9ca3af; border-radius:999px; transition:left .2s ease, background .2s ease;
+  }
+  .switch.on{ background:#08361f; border-color:#14532d; }
+  .switch.on::after{ left: calc(100% - 24px); background:#22c55e; }
+
+  .chips{ display:flex; gap:8px; flex-wrap: wrap; margin-top: 2px; }
+  .chip{ background:var(--chip); border:1px solid #253042; padding:6px 10px; border-radius:999px; font-size:12px; color:#aab4c6; }
+
+  .btn{
+    width:100%; margin-top: 8px; border:0; border-radius: 12px; padding: 14px 16px; font-weight:700; font-size:16px;
+    background: linear-gradient(180deg, var(--primary), var(--primary-2));
+    color:#041007; cursor:pointer; box-shadow: 0 10px 24px #00ff9a22, inset 0 -10px 18px #00000033;
+  }
+  .btn:hover{ filter: brightness(1.03); }
+  .btn:active{ transform: translateY(1px); }
+
+  .result{ display:grid; gap:12px; }
+  .kpi{
+    display:flex; align-items:center; justify-content:space-between;
+    background: linear-gradient(180deg, #0c1a13, #0a1410);
+    border:1px solid #1f2937; border-radius:14px; padding:14px 16px;
+  }
+  .kpi .big{ font-size: clamp(18px, 2.4vw, 26px); font-weight:800; }
+  .kpi small{ color: var(--muted); }
+
+  .kpi-grid{ display:grid; gap:10px; grid-template-columns: 1fr; }
+  @media (min-width: 520px){ .kpi-grid{ grid-template-columns: 1fr 1fr; } }
+
+  .table{ border:1px solid #1f2937; border-radius: 14px; overflow:hidden; }
+  table{ width:100%; border-collapse: collapse; }
+  th, td{ padding:12px 14px; text-align:left; }
+  thead{ background:#0f172a; }
+  tbody tr:nth-child(odd){ background:#0b1220; }
+  tfoot td{ background:#0f172a; font-weight:700; }
+  .right{ text-align:right; }
+
+  .warn{ color:var(--danger); font-size:12px; margin-top:8px; display:none; }
+  footer{ text-align:center; color:#6b7280; font-size:12px; padding: 16px 8px; }
+  .section-title{ margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">Calculadora de Custo por Km</div>
+    <div class="subtitle">Depreciação e Custo de Oportunidade são opcionais (via toggles)</div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <!-- FORM -->
+      <section class="card" id="formCard">
+        <h2>Entradas</h2>
+
+        <div class="row">
+          <div class="field">
+            <label>Combustível (R$/ano)</label>
+            <div class="input"><span class="pre">R$</span><input id="combustivel" inputmode="decimal" placeholder="0,00" /></div>
+            <div class="hint">Dica: litros/mês × 12 × preço/litro.</div>
+          </div>
+          <div class="field">
+            <label>IPVA (R$/ano)</label>
+            <div class="input"><span class="pre">R$</span><input id="ipva" inputmode="decimal" placeholder="0,00" /></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>Seguro (R$/ano)</label>
+            <div class="input"><span class="pre">R$</span><input id="seguro" inputmode="decimal" placeholder="0,00" /></div>
+          </div>
+          <div class="field">
+            <label>Manutenção (R$/ano)</label>
+            <div class="input"><span class="pre">R$</span><input id="manutencao" inputmode="decimal" placeholder="0,00" /></div>
+          </div>
+        </div>
+
+        <div class="row full">
+          <div class="field">
+            <label>Quilometragem (km/ano)</label>
+            <div class="input"><input id="km" inputmode="numeric" placeholder="ex.: 15000" /></div>
+          </div>
+        </div>
+
+        <!-- Depreciação -->
+        <div class="toggle" style="margin-top:6px">
+          <div class="switch" id="swDep" role="switch" aria-checked="false" tabindex="0"></div>
+          <div>
+            <strong>Incluir depreciação</strong>
+            <div class="chips">
+              <span class="chip">opcional</span>
+              <span class="chip">taxa anual × valor do veículo</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="depBox" style="display:none; margin-top:6px;">
+          <div class="row">
+            <div class="field">
+              <label>Valor do veículo (R$)</label>
+              <div class="input"><span class="pre">R$</span><input id="valorVeiculo" inputmode="decimal" placeholder="ex.: 80.000,00" /></div>
+            </div>
+            <div class="field">
+              <label>Taxa de depreciação (%/ano)</label>
+              <div class="input"><input id="taxaDep" inputmode="decimal" placeholder="ex.: 10" /></div>
+              <div class="hint">Ex.: 10% ao ano ⇒ 0,10 × valor.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Investimento -->
+        <div class="toggle" style="margin-top:6px">
+          <div class="switch" id="swInv" role="switch" aria-checked="false" tabindex="0"></div>
+          <div>
+            <strong>Incluir custo de oportunidade (investimento)</strong>
+            <div class="chips">
+              <span class="chip">opcional</span>
+              <span class="chip">taxa anual × valor investível</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="invBox" style="display:none; margin-top:6px;">
+          <div class="row">
+            <div class="field">
+              <label>Valor investível (R$)</label>
+              <div class="input"><span class="pre">R$</span><input id="valorInvest" inputmode="decimal" placeholder="ex.: 80.000,00" /></div>
+            </div>
+            <div class="field">
+              <label>Taxa de investimento (%/ano)</label>
+              <div class="input"><input id="taxaInvest" inputmode="decimal" placeholder="ex.: 12" /></div>
+              <div class="hint">Rendimento que você deixaria de ganhar.</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" id="btnCalc">Calcular</button>
+        <div class="warn" id="msg"></div>
+      </section>
+
+      <!-- RESULT -->
+      <section class="card">
+        <h2>Resultado</h2>
+
+        <!-- 1) KPI Total no topo -->
+        <div class="kpi" style="margin-bottom:8px;">
+          <div>
+            <div class="big" id="kpiTotal">R$ 0,00</div>
+            <small>Total (inclui Depreciação e Investimento se ligados)</small>
+          </div>
+        </div>
+
+        <!-- 2) Tabela detalhada abaixo -->
+        <div class="table" style="margin-bottom:10px;">
+          <table>
+            <thead>
+              <tr><th>Componente</th><th class="right">R$/ano</th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+            <tfoot>
+              <tr><td>Total anual (conforme seleção)</td><td class="right" id="totalAno">R$ 0,00</td></tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- 3) Outros cenários em seguida -->
+        <div class="section-title">Outros cenários (para comparação rápida)</div>
+        <div class="kpi" style="margin-bottom:8px;">
+            <div>
+              <div class="big" id="kpiSemDep">R$ 0,00</div>
+              <small>Sem Depreciação</small>
+            </div>
+          </div>
+          <div class="kpi" style="margin-bottom:8px;">
+            <div>
+              <div class="big" id="kpiSemInv">R$ 0,00</div>
+              <small>Sem Custo de Oportunidade</small>
+            </div>
+          </div>
+          <div class="kpi" style="margin-bottom:8px;">
+            <div>
+              <div class="big" id="kpiBase">R$ 0,00</div>
+              <small>Base (Combustível + IPVA + Seguro + Manutenção)</small>
+            </div>
+          </div>        
+      </section>
+    </div>
+
+    <footer>Fórmula: (Combustível + IPVA + Seguro + Manutenção [+ Depreciação] [+ Investimento]) ÷ km/ano</footer>
+  </div>
+
+<script>
+  // ————— Helpers de número e moeda (pt-BR) —————
+  const fmtBRL = (v) => new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(Number.isFinite(v) ? v : 0);
+  const toNumber = (str) => {
+    if (typeof str !== 'string') return Number(str) || 0;
+    const s = str.replace(/\s/g,'').replace(/\./g,'').replace(',', '.');
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const $ = (id) => document.getElementById(id);
+
+  // ————— DOM —————
+  const inputsIds = ['combustivel','ipva','seguro','manutencao','km','valorVeiculo','taxaDep','valorInvest','taxaInvest'];
+  const inputs = inputsIds.map($);
+  const swDep = $('swDep'); const depBox = $('depBox');
+  const swInv = $('swInv'); const invBox = $('invBox');
+  const btn = $('btnCalc'); const msg = $('msg');
+
+  const kpiTotal = $('kpiTotal');
+  const kpiSemDep = $('kpiSemDep');
+  const kpiSemInv = $('kpiSemInv');
+  const kpiBase = $('kpiBase');
+  const tbody = $('tbody');
+  const totalAno = $('totalAno');
+
+  // ————— Switch —————
+  let incluirDep = false, incluirInv = false;
+  function setSwitch(swEl, on){
+    swEl.classList.toggle('on', on);
+    swEl.setAttribute('aria-checked', on?'true':'false');
+  }
+  function bindSwitch(swEl, boxEl, flagRef){
+    const toggle = ()=>{
+      flagRef.value = !flagRef.value;
+      setSwitch(swEl, flagRef.value);
+      if (boxEl) boxEl.style.display = flagRef.value ? 'block' : 'none';
+      calcular();
+      persist();
+    };
+    swEl.addEventListener('click', toggle);
+    swEl.addEventListener('keydown', (e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); }});
+  }
+  bindSwitch(swDep, depBox, { get value(){return incluirDep}, set value(v){incluirDep=v;} });
+  bindSwitch(swInv, invBox, { get value(){return incluirInv}, set value(v){incluirInv=v;} });
+
+  // ————— Cálculo —————
+  function calcular(){
+    msg.style.display = 'none';
+    const combustivel = toNumber($('combustivel').value);
+    const ipva        = toNumber($('ipva').value);
+    const seguro      = toNumber($('seguro').value);
+    const manutencao  = toNumber($('manutencao').value);
+    const km          = Math.floor(toNumber($('km').value));
+
+    if (!km || km <= 0){
+      msg.textContent = 'Informe a quilometragem anual corretamente (maior que zero).';
+      msg.style.display = 'block';
+      kpiTotal.textContent = kpiSemDep.textContent = kpiSemInv.textContent = kpiBase.textContent = fmtBRL(0);
+      totalAno.textContent = fmtBRL(0);
+      tbody.innerHTML = '';
+      return;
+    }
+
+    let depAno = 0;
+    if (incluirDep){
+      const valorVeiculo = toNumber($('valorVeiculo').value);
+      const taxaDep      = toNumber($('taxaDep').value) / 100;
+      depAno = (valorVeiculo > 0 && taxaDep > 0) ? (valorVeiculo * taxaDep) : 0;
+    }
+
+    let invAno = 0;
+    if (incluirInv){
+      const valorInvest  = toNumber($('valorInvest').value);
+      const taxaInvest   = toNumber($('taxaInvest').value) / 100;
+      invAno = (valorInvest > 0 && taxaInvest > 0) ? (valorInvest * taxaInvest) : 0;
+    }
+
+    const base = combustivel + ipva + seguro + manutencao;
+    const total = base + depAno + invAno;
+    const semDep = base + invAno;
+    const semInv = base + depAno;
+
+    // 1) KPI Total (no topo)
+    kpiTotal.textContent  = fmtBRL(total / km);
+
+    // 2) Tabela detalhada
+    const linhas = [
+      ['Combustível', combustivel],
+      ['IPVA', ipva],
+      ['Seguro', seguro],
+      ['Manutenção', manutencao],
+    ];
+    if (incluirDep && depAno > 0) linhas.push(['Depreciação', depAno]);
+    if (incluirInv && invAno > 0) linhas.push(['Custo de Oportunidade', invAno]);
+
+    tbody.innerHTML = linhas.map(([nome, val]) =>
+      `<tr><td>${nome}</td><td class="right">${fmtBRL(val)}</td></tr>`
+    ).join('');
+    totalAno.textContent = fmtBRL(total);
+
+    // 3) Outros cenários
+    kpiSemDep.textContent = fmtBRL(semDep / km);
+    kpiSemInv.textContent = fmtBRL(semInv / km);
+    kpiBase.textContent   = fmtBRL(base   / km);
+
+    persist();
+  }
+
+  // ————— Persistência —————
+  function persist(){
+    const data = {
+      combustivel:$('combustivel').value,
+      ipva:$('ipva').value,
+      seguro:$('seguro').value,
+      manutencao:$('manutencao').value,
+      km:$('km').value,
+      incluirDep,
+      valorVeiculo:$('valorVeiculo')?.value ?? '',
+      taxaDep:$('taxaDep')?.value ?? '',
+      incluirInv,
+      valorInvest:$('valorInvest')?.value ?? '',
+      taxaInvest:$('taxaInvest')?.value ?? ''
+    };
+    try{ localStorage.setItem('custoKmForm_v3', JSON.stringify(data)); }catch{}
+  }
+  function restore(){
+    try{
+      const raw = localStorage.getItem('custoKmForm_v3');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      for (const k in d){
+        if ($(k) && typeof d[k] === 'string') $(k).value = d[k];
+      }
+      incluirDep = !!d.incluirDep; setSwitch(swDep, incluirDep); depBox.style.display = incluirDep?'block':'none';
+      incluirInv = !!d.incluirInv; setSwitch(swInv, incluirInv); invBox.style.display = incluirInv?'block':'none';
+    }catch{}
+  }
+
+  // ————— Eventos —————
+  function debounce(fn, delay){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), delay); }; }
+  const autoCalc = debounce(calcular, 250);
+  inputs.forEach(el => el && el.addEventListener('input', autoCalc));
+  btn.addEventListener('click', calcular);
+
+  // Inicializa
+  restore();
+  calcular();
+</script>
+</body>
+</html>
